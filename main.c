@@ -186,8 +186,17 @@ int main(int argc, char *argv[])
             cpu_clocks = 0;
             if(!ppu_rest_clocks)
             {
-                if(ppu_status & PPU_STATUS_NMI)
+                if(nes_memory.nmi_delay > 0)
+                {
+                    /* Immediate NMI waits until after the next instruction. */
+                    nes_memory.nmi_delay--;
+                }
+                else if(nes_memory.nmi_pending || (ppu_status & PPU_STATUS_NMI))
+                {
+                    nes_memory.nmi_pending = 0;
+                    ppu_status &= ~PPU_STATUS_NMI;
                     cpu_clocks += nes_cpu_nmi(&nes_cpu);
+                }
                 cpu_clocks += nes_cpu_run(&nes_cpu);
             }
 

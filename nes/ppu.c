@@ -62,7 +62,22 @@ uint16_t ppu_reg_access(nes_mem_td *memmap, uint16_t addr, uint16_t data, uint8_
 
         if(addr == CPU_MEM_PPU_CTRL_REGISTER)
         {
+            uint8_t old_ctrl = memmap->ppu_regs.ctrl;
             memmap->ppu_regs.ctrl = data;
+
+            if((data & PPU_CTRL_REG_GEN_NMI) &&
+               !(old_ctrl & PPU_CTRL_REG_GEN_NMI) &&
+               (memmap->ppu_regs.status & PPU_STATUS_REG_VBLANK))
+            {
+                memmap->nmi_pending = 1;
+                memmap->nmi_delay = 1;
+            }
+            else if(!(data & PPU_CTRL_REG_GEN_NMI))
+            {
+                memmap->nmi_pending = 0;
+                memmap->nmi_delay = 0;
+            }
+
             /* Reset vram nametable address */
             memmap->internal_t &= ~(0x3 << 10);
             memmap->internal_t |= (memmap->ppu_regs.ctrl & PPU_CTRL_BASE_NAME_TABLE_ADDR) << 10;
@@ -220,6 +235,8 @@ void nes_ppu_init(nes_ppu_t *nes_ppu, nes_mem_td *nes_memory)
     nes_memory->vbl_read_dot = 0;
     nes_memory->vbl_read_valid = 0;
     nes_memory->vbl_read_status = 0;
+    nes_memory->nmi_pending = 0;
+    nes_memory->nmi_delay = 0;
 }
 
 uint8_t nes_ppu_run(nes_ppu_t *nes_ppu, uint32_t cpu_cycles)

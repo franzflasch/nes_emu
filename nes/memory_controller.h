@@ -234,6 +234,10 @@ typedef struct nes_mem_struct
     uint8_t vbl_read_valid;
     uint8_t vbl_read_status;
 
+    /* Immediate NMI requested by enabling NMI while VBL is set. */
+    uint8_t nmi_pending;
+    uint8_t nmi_delay;
+
 } nes_mem_td;
 
 uint16_t cpu_memory_access(nes_mem_td *memmap, uint16_t addr, uint16_t data, uint8_t access_type);
