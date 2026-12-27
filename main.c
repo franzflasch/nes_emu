@@ -202,7 +202,15 @@ int main(int argc, char *argv[])
                 else ppu_rest_clocks = 0;
             }
 
-            ppu_rest_clocks = (ppu_clocks - ppu_clock_index);
+            if(ppu_status & PPU_STATUS_FRAME_READY)
+            {
+                /* The dot that produced FRAME_READY has already run. */
+                ppu_rest_clocks = ppu_clocks - ppu_clock_index - 1;
+            }
+            else
+            {
+                ppu_rest_clocks = 0;
+            }
 
             nes_ppu_dump_regs(&nes_ppu);
 

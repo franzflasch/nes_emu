@@ -462,7 +462,8 @@ uint8_t nes_ppu_run(nes_ppu_t *nes_ppu, uint32_t cpu_cycles)
     }
 
     nes_ppu->current_pixel++;
-    if(nes_ppu->current_pixel >= 340)
+    /* NTSC scanlines contain 341 dots, numbered 0 through 340. */
+    if(nes_ppu->current_pixel > 340)
     {
         nes_ppu->current_pixel = 0;
         nes_ppu->current_scan_line++;
