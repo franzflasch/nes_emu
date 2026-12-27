@@ -937,7 +937,10 @@ uint32_t nes_cpu_nmi(nes_cpu_t *nes_cpu)
     cpu_stack_push_word(nes_cpu, nes_cpu->regs.PC);
     cpu_stack_push_byte(nes_cpu, nes_cpu->regs.P);
     nes_cpu->regs.PC = memory_read_word(nes_cpu, 0xfffa);
-    return 0;
+
+    /* NMI vectoring takes seven CPU cycles. */
+    nes_cpu->num_cycles += 7;
+    return 7;
 }
 
 void nes_cpu_reset(nes_cpu_t *nes_cpu) {
