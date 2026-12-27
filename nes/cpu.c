@@ -204,6 +204,58 @@ static void cpu_addressing_indirect_y(nes_cpu_t *nes_cpu)
     nes_cpu->regs.PC++;
 }
 
+/* Address-only variants for store instructions. Stores must not read the
+ * effective address, since memory-mapped registers can have side effects. */
+static void cpu_addressing_zeropage_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = memory_read_byte(nes_cpu, nes_cpu->regs.PC);
+	nes_cpu->regs.PC++;
+}
+
+static void cpu_addressing_zeropage_x_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = (memory_read_byte(nes_cpu, nes_cpu->regs.PC) + nes_cpu->regs.X) & 0xff;
+	nes_cpu->regs.PC++;
+}
+
+static void cpu_addressing_zeropage_y_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = (memory_read_byte(nes_cpu, nes_cpu->regs.PC) + nes_cpu->regs.Y) & 0xff;
+	nes_cpu->regs.PC++;
+}
+
+static void cpu_addressing_absolute_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = memory_read_word(nes_cpu, nes_cpu->regs.PC);
+	nes_cpu->regs.PC += 2;
+}
+
+static void cpu_addressing_absolute_x_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = memory_read_word(nes_cpu, nes_cpu->regs.PC) + nes_cpu->regs.X;
+	nes_cpu->regs.PC += 2;
+}
+
+static void cpu_addressing_absolute_y_address(nes_cpu_t *nes_cpu)
+{
+	nes_cpu->op_address = (memory_read_word(nes_cpu, nes_cpu->regs.PC) + nes_cpu->regs.Y) & 0xffff;
+	nes_cpu->regs.PC += 2;
+}
+
+static void cpu_addressing_indirect_x_address(nes_cpu_t *nes_cpu)
+{
+	uint8_t arg_addr = memory_read_byte(nes_cpu, nes_cpu->regs.PC);
+	nes_cpu->op_address = (memory_read_byte(nes_cpu, (arg_addr + nes_cpu->regs.X + 1) & 0xff) << 8) | memory_read_byte(nes_cpu, (arg_addr + nes_cpu->regs.X) & 0xff);
+	nes_cpu->regs.PC++;
+}
+
+static void cpu_addressing_indirect_y_address(nes_cpu_t *nes_cpu)
+{
+	uint8_t arg_addr = memory_read_byte(nes_cpu, nes_cpu->regs.PC);
+	nes_cpu->op_address = (((memory_read_byte(nes_cpu, (arg_addr + 1) & 0xff) << 8) | memory_read_byte(nes_cpu, arg_addr)) + nes_cpu->regs.Y) & 0xffff;
+	nes_cpu->regs.PC++;
+}
+
 /* ALU instructions */
 static void cpu_ora(nes_cpu_t *nes_cpu) 
 {
@@ -744,33 +796,33 @@ uint32_t nes_cpu_run(nes_cpu_t *nes_cpu)
         case 0x7E: cpu_addressing_absolute_x(nes_cpu);  cpu_ror(nes_cpu);  cycles += 7; break;
         case 0x7F: cpu_addressing_absolute_x(nes_cpu);  cpu_ror(nes_cpu);  cpu_adc(nes_cpu);  cycles += 7; break;
         case 0x80: cpu_addressing_immediate(nes_cpu);   cpu_nop(nes_cpu);  cycles += 2; break;
-        case 0x81: cpu_addressing_indirect_x(nes_cpu);  cpu_sta(nes_cpu);  cycles += 6; break;
+        case 0x81: cpu_addressing_indirect_x_address(nes_cpu);  cpu_sta(nes_cpu);  cycles += 6; break;
 
-        case 0x83: cpu_addressing_indirect_x(nes_cpu);  cpu_axs(nes_cpu);  cycles += 6; break;
-        case 0x84: cpu_addressing_zeropage(nes_cpu);    cpu_sty(nes_cpu);  cycles += 3; break;
-        case 0x85: cpu_addressing_zeropage(nes_cpu);    cpu_sta(nes_cpu);  cycles += 3; break;
-        case 0x86: cpu_addressing_zeropage(nes_cpu);    cpu_stx(nes_cpu);  cycles += 3; break;
-        case 0x87: cpu_addressing_zeropage(nes_cpu);    cpu_axs(nes_cpu);  cycles += 3; break;
+        case 0x83: cpu_addressing_indirect_x_address(nes_cpu);  cpu_axs(nes_cpu);  cycles += 6; break;
+        case 0x84: cpu_addressing_zeropage_address(nes_cpu);    cpu_sty(nes_cpu);  cycles += 3; break;
+        case 0x85: cpu_addressing_zeropage_address(nes_cpu);    cpu_sta(nes_cpu);  cycles += 3; break;
+        case 0x86: cpu_addressing_zeropage_address(nes_cpu);    cpu_stx(nes_cpu);  cycles += 3; break;
+        case 0x87: cpu_addressing_zeropage_address(nes_cpu);    cpu_axs(nes_cpu);  cycles += 3; break;
         case 0x88: cpu_addressing_implied(nes_cpu);     cpu_dey(nes_cpu);  cycles += 2; break;
 
         case 0x8A: cpu_addressing_implied(nes_cpu);     cpu_txa(nes_cpu);  cycles += 2; break;
 
-        case 0x8C: cpu_addressing_absolute(nes_cpu);    cpu_sty(nes_cpu);  cycles += 4; break;
-        case 0x8D: cpu_addressing_absolute(nes_cpu);    cpu_sta(nes_cpu);  cycles += 4; break;
-        case 0x8E: cpu_addressing_absolute(nes_cpu);    cpu_stx(nes_cpu);  cycles += 4; break;
-        case 0x8F: cpu_addressing_absolute(nes_cpu);    cpu_axs(nes_cpu);  cycles += 4; break;
+        case 0x8C: cpu_addressing_absolute_address(nes_cpu);    cpu_sty(nes_cpu);  cycles += 4; break;
+        case 0x8D: cpu_addressing_absolute_address(nes_cpu);    cpu_sta(nes_cpu);  cycles += 4; break;
+        case 0x8E: cpu_addressing_absolute_address(nes_cpu);    cpu_stx(nes_cpu);  cycles += 4; break;
+        case 0x8F: cpu_addressing_absolute_address(nes_cpu);    cpu_axs(nes_cpu);  cycles += 4; break;
         case 0x90: cpu_addressing_relative(nes_cpu);    cpu_bcc(nes_cpu);  cycles += 2; break;
-        case 0x91: cpu_addressing_indirect_y(nes_cpu);  cpu_sta(nes_cpu);  cycles += 6; break;
+        case 0x91: cpu_addressing_indirect_y_address(nes_cpu);  cpu_sta(nes_cpu);  cycles += 6; break;
         /* 0x92 HLT */
-        case 0x94: cpu_addressing_zeropage_x(nes_cpu);  cpu_sty(nes_cpu);  cycles += 4; break;
-        case 0x95: cpu_addressing_zeropage_x(nes_cpu);  cpu_sta(nes_cpu);  cycles += 4; break;
-        case 0x96: cpu_addressing_zeropage_y(nes_cpu);  cpu_stx(nes_cpu);  cycles += 4; break;
-        case 0x97: cpu_addressing_zeropage_y(nes_cpu);  cpu_axs(nes_cpu);  cycles += 4; break;
+        case 0x94: cpu_addressing_zeropage_x_address(nes_cpu);  cpu_sty(nes_cpu);  cycles += 4; break;
+        case 0x95: cpu_addressing_zeropage_x_address(nes_cpu);  cpu_sta(nes_cpu);  cycles += 4; break;
+        case 0x96: cpu_addressing_zeropage_y_address(nes_cpu);  cpu_stx(nes_cpu);  cycles += 4; break;
+        case 0x97: cpu_addressing_zeropage_y_address(nes_cpu);  cpu_axs(nes_cpu);  cycles += 4; break;
         case 0x98: cpu_addressing_implied(nes_cpu);     cpu_tya(nes_cpu);  cycles += 2; break;
-        case 0x99: cpu_addressing_absolute_y(nes_cpu);  cpu_sta(nes_cpu);  cycles += 5; break;
+        case 0x99: cpu_addressing_absolute_y_address(nes_cpu);  cpu_sta(nes_cpu);  cycles += 5; break;
         case 0x9A: cpu_addressing_implied(nes_cpu);     cpu_txs(nes_cpu);  cycles += 2; break;
 
-        case 0x9D: cpu_addressing_absolute_x(nes_cpu);  cpu_sta(nes_cpu);  cycles += 5; break;
+        case 0x9D: cpu_addressing_absolute_x_address(nes_cpu);  cpu_sta(nes_cpu);  cycles += 5; break;
 
         case 0xA0: cpu_addressing_immediate(nes_cpu);   cpu_ldy(nes_cpu);  cycles += 2; break;
         case 0xA1: cpu_addressing_indirect_x(nes_cpu);  cpu_lda(nes_cpu);  cycles += 6; break;

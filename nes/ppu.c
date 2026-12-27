@@ -179,18 +179,26 @@ uint16_t ppu_reg_access(nes_mem_td *memmap, uint16_t addr, uint16_t data, uint8_
         {
             uint8_t latched = memmap->vram_latch;
             uint8_t retval = 0;
+            uint16_t read_addr = memmap->internal_v;
 
-            if(memmap->internal_v >= PPU_MEM_SIZE)
+            if(read_addr >= PPU_MEM_SIZE)
             {
-                die("ILLEGAL ADDRESS: %x\n", memmap->internal_v);
+                die("ILLEGAL ADDRESS: %x\n", read_addr);
             }
 
-            memmap->vram_latch = (uint8_t)ppu_memory_access(memmap, memmap->internal_v, 0, ACCESS_READ_BYTE);
-
-            if(memmap->internal_v >= PPU_MEM_PALETTE_RAM_OFFSET)
-                retval = memmap->vram_latch;
+            if(read_addr >= PPU_MEM_PALETTE_RAM_OFFSET)
+            {
+                /* Palette reads return immediately, but also fill the read
+                 * buffer from the underlying nametable memory. */
+                retval = (uint8_t)ppu_memory_access(memmap, read_addr, 0, ACCESS_READ_BYTE);
+                read_addr -= 0x1000;
+                memmap->vram_latch = (uint8_t)ppu_memory_access(memmap, read_addr, 0, ACCESS_READ_BYTE);
+            }
             else
+            {
+                memmap->vram_latch = (uint8_t)ppu_memory_access(memmap, read_addr, 0, ACCESS_READ_BYTE);
                 retval = latched;
+            }
 
             memmap->vram_add = (memmap->ppu_regs.ctrl & PPU_CTRL_VRAM_INCREMENT) ? 32 : 1;
             return retval;
