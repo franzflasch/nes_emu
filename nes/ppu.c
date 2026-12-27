@@ -134,9 +134,10 @@ uint16_t ppu_reg_access(nes_mem_td *memmap, uint16_t addr, uint16_t data, uint8_
         }
         else if(addr == CPU_MEM_PPU_OAMDMA_REGISTER)
         {
+            uint8_t oamaddr = memmap->ppu_regs.oamaddr;
             for(i=0;i<256;i++)
             {
-                memmap->oam_memory[i] = (uint8_t)cpu_memory_access(memmap, ((data << 8) | i), 0, ACCESS_READ_BYTE);
+                memmap->oam_memory[(oamaddr + i) & 0xff] = (uint8_t)cpu_memory_access(memmap, ((data << 8) | i), 0, ACCESS_READ_BYTE);
             }
         }
     }
