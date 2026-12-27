@@ -155,6 +155,9 @@ uint16_t ppu_reg_access(nes_mem_td *memmap, uint16_t addr, uint16_t data, uint8_
         else if(addr == CPU_MEM_PPU_STATUS_REGISTER)
         {
             uint8_t tmp_status = memmap->ppu_regs.status;
+            memmap->vbl_read_dot = memmap->ppu_dot;
+            memmap->vbl_read_status = tmp_status;
+            memmap->vbl_read_valid = 1;
             memmap->ppu_regs.addr = 0;
             memmap->ppu_regs.status &= ~PPU_STATUS_REG_VBLANK;
             memmap->internal_w = 0;
@@ -213,6 +216,10 @@ void nes_ppu_init(nes_ppu_t *nes_ppu, nes_mem_td *nes_memory)
 {
     memset(nes_ppu, 0, sizeof(*nes_ppu));
     nes_ppu->nes_memory = nes_memory;
+    nes_memory->ppu_dot = 0;
+    nes_memory->vbl_read_dot = 0;
+    nes_memory->vbl_read_valid = 0;
+    nes_memory->vbl_read_status = 0;
 }
 
 uint8_t nes_ppu_run(nes_ppu_t *nes_ppu, uint32_t cpu_cycles)
@@ -261,11 +268,17 @@ uint8_t nes_ppu_run(nes_ppu_t *nes_ppu, uint32_t cpu_cycles)
 
     if((nes_ppu->current_scan_line == 241) && (nes_ppu->current_pixel == 1))
     {
-        nes_ppu->nes_memory->ppu_regs.status |= PPU_STATUS_REG_VBLANK;
-
-        if(nes_ppu->nes_memory->ppu_regs.ctrl & PPU_CTRL_REG_GEN_NMI)
+        /* A clear PPUSTATUS read one PPU clock before VBL suppresses it. */
+        if(!(nes_ppu->nes_memory->vbl_read_valid &&
+             nes_ppu->nes_memory->ppu_dot == nes_ppu->nes_memory->vbl_read_dot &&
+             !(nes_ppu->nes_memory->vbl_read_status & PPU_STATUS_REG_VBLANK)))
         {
-            ppu_ret_status |= PPU_STATUS_NMI;
+            nes_ppu->nes_memory->ppu_regs.status |= PPU_STATUS_REG_VBLANK;
+
+            if(nes_ppu->nes_memory->ppu_regs.ctrl & PPU_CTRL_REG_GEN_NMI)
+            {
+                ppu_ret_status |= PPU_STATUS_NMI;
+            }
         }
     }
     else if((nes_ppu->current_scan_line == 261) && (nes_ppu->current_pixel == 1))
@@ -474,6 +487,7 @@ uint8_t nes_ppu_run(nes_ppu_t *nes_ppu, uint32_t cpu_cycles)
         }
     }
 
+    nes_ppu->nes_memory->ppu_dot++;
     return ppu_ret_status;
 }
 
