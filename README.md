@@ -68,7 +68,7 @@ Start: Enter
 D-Pad: Arrow keys  
 
 ## Porting
-Porting should be pretty easy. To run the emulator core you only need to do this:  
+Porting should be pretty easy. The example below shows the core initialization and loop. It assumes `argv` is available and `die()` is implemented, as in `main.c` or `tools/nes_headless.c`:
 
 ```C
 #include <nes.h>
@@ -113,8 +113,17 @@ while(1)
         cpu_clocks = 0;
         if(!ppu_rest_clocks)
         {
-            if(ppu_status & PPU_STATUS_NMI)
+            if(nes_memory.nmi_delay > 0)
+            {
+                /* Immediate NMI waits until after the next instruction. */
+                nes_memory.nmi_delay--;
+            }
+            else if(nes_memory.nmi_pending || (ppu_status & PPU_STATUS_NMI))
+            {
+                nes_memory.nmi_pending = 0;
+                ppu_status &= ~PPU_STATUS_NMI;
                 cpu_clocks += nes_cpu_nmi(&nes_cpu);
+            }
             cpu_clocks += nes_cpu_run(&nes_cpu);
         }
 
@@ -129,7 +138,15 @@ while(1)
             else ppu_rest_clocks = 0;
         }
 
-        ppu_rest_clocks = (ppu_clocks - ppu_clock_index);
+        if(ppu_status & PPU_STATUS_FRAME_READY)
+        {
+            /* The dot that produced FRAME_READY has already run. */
+            ppu_rest_clocks = ppu_clocks - ppu_clock_index - 1;
+        }
+        else
+        {
+            ppu_rest_clocks = 0;
+        }
 
         nes_ppu_dump_regs(&nes_ppu);
 
