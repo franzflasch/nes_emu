@@ -22,4 +22,6 @@ include_directories(nes)
 add_executable (nes_emu main.c nes/cpu.c nes/cartridge.c nes/ppu.c nes/controller.c nes/memory_controller.c)
 target_link_libraries(nes_emu ${SDL2_LIBRARIES})
 
+add_executable (nes_headless tools/nes_headless.c nes/cpu.c nes/cartridge.c nes/ppu.c nes/controller.c nes/memory_controller.c)
+
 install (TARGETS nes_emu DESTINATION bin)

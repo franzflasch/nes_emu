@@ -17,7 +17,7 @@ I wrote this emulator for fun and because I wanted to have a portable NES emulat
     - PPU: Needs a general refactoring.  
     - PPU: Sprite priority needs to be implemented - reason for some minor graphical glitches in Super Mario Bros.  
     - PPU: Not sure if sprite0 hit is implemented properly.  
-    - CPU - PPU Communication and Timing are probably not correct, as most of the blargg timing tests are failing.  
+    - CPU - PPU Communication and Timing are not fully cycle-accurate; see the PPU test status below.
     - Currently only NROM games work, some other mappers would be great.  
     - APU: currently not implemented  
 
@@ -33,6 +33,32 @@ cd build
 cmake ..
 make
 ```
+
+The normal build builds both the SDL emulator (`nes_emu`) and the headless runner (`nes_headless`).
+
+### Headless ROM testing
+
+`tools/nes_headless.c` runs the emulator core without SDL or OpenGL. The normal build above builds it automatically. To build only the headless target from the repository root:
+
+```bash
+cmake --build build --target nes_headless
+```
+
+Run a ROM for a number of frames with:
+
+```bash
+./build/nes_headless path/to/rom.nes frame.ppm 120
+```
+
+The runner writes the final frame as a binary PPM image and prints the test status at `$6000`, test text at `$6004`, and all four nametables. The frame count defaults to 120 when omitted.
+
+## PPU test status
+
+Using the ROMs from https://github.com/christopherpow/nes-test-roms:
+
+- `ppu_vbl_nmi/rom_singles/01-vbl_basics.nes` through `04-nmi_control.nes` pass with `TEST_STATUS 00`.
+- `05-nmi_timing.nes` currently fails with `TEST_STATUS 01` and CRC `D688789E`; the CPU/PPU scheduler is not yet cycle-accurate enough for its NMI timing checks.
+- Blargg `palette_ram`, `vram_access`, and `sprite_ram` report `$01` (pass). `power_up_palette` reports `$02`, reflecting hardware-specific behavior. `vbl_clear_time` currently reports `$03` (VBL flag cleared too late).
 
 ## Controls  
 A: A  
